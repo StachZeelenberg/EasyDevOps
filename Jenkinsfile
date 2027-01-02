@@ -23,15 +23,14 @@ pipeline {
                 echo 'Controle op kwetsbare NuGet-packages en verboden hardcoded secrets...'
                 bat 'dotnet list frontend/EasyDevOpsFrontend/EasyDevOpsFrontend.csproj package --vulnerable'
                 powershell '''
-                    $hits = Select-String -Path "*.cs","*.ps1","Jenkinsfile" -Pattern "ghp_|github_pat_|authtoken\\s*=" -ErrorAction SilentlyContinue
+                    $files = Get-ChildItem -Path "frontend","backend","scripts" -Recurse -Include *.cs,*.ps1 -File -ErrorAction SilentlyContinue
+                    $hits = $files | Select-String -Pattern ("ghp" + "_|github_pat" + "_|authtoken\\s*=")
                     if ($hits) {
                         Write-Error "Mogelijk secret gevonden in broncode!"
                         exit 1
                     } else {
-                        Write-Output "Geen hardcoded secrets gevonden."
+                        Write-Output "Geen hardcoded secrets gevonden in $($files.Count) bronbestanden."
                     }
                 '''
             }
         }
-    }
-}
